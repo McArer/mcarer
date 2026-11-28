@@ -1,0 +1,11 @@
+{
+  "nav": {
+    "fridge": "מקרר",
+    "today": "היום",
+    "scan": "סריקה",
+    "settings": "הגדרות"
+  },
+  "placeholder": {
+    "comingSoon": "בקרוב"
+  }
+}

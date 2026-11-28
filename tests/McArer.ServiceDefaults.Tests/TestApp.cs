@@ -7,7 +7,7 @@ namespace McArer.ServiceDefaults.Tests;
 
 public static class TestApp
 {
-    public static async Task<HttpClient> Start(Action<WebApplication> map, IDictionary<string, string?>? config = null)
+    public static async Task<HttpClient> Start(Action<WebApplication> map, IDictionary<string, string?>? config = null, Action<IServiceCollection>? services = null)
     {
         var builder = WebApplication.CreateBuilder(new WebApplicationOptions { EnvironmentName = "Testing" });
         builder.WebHost.UseTestServer();
@@ -15,6 +15,7 @@ public static class TestApp
         foreach (var (k, v) in config ?? new Dictionary<string, string?>()) settings[k] = v;
         builder.Configuration.AddInMemoryCollection(settings);
         builder.AddServiceDefaults("test");
+        services?.Invoke(builder.Services);
         var app = builder.Build();
         app.MapServiceDefaults();
         map(app);

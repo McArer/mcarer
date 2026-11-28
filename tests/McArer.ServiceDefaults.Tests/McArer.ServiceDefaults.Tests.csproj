@@ -16,6 +16,7 @@
     <Using Include="Shouldly" />
     <Using Include="System.Net" />
     <Using Include="Microsoft.AspNetCore.Builder" />
+    <Using Include="FluentValidation" />
     <Using Include="Microsoft.AspNetCore.Http" />
     <Using Include="Microsoft.Extensions.Configuration" />
     <Using Include="Microsoft.Extensions.DependencyInjection" />

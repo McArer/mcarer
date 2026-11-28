@@ -14,7 +14,7 @@ public class ValidationTests
 {
     static Task<HttpClient> Start() => TestApp.Start(a =>
     {
-        a.MapPost("/things", (Thing t) => t).Validate<Thing>();
+        a.MapPost("/things", (Thing t) => t).Validate<Thing>().AllowAnonymous();
     }, services: s => s.AddSingleton<IValidator<Thing>, ThingValidator>());
 
     [Fact]

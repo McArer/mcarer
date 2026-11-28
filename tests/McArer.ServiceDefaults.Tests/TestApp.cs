@@ -11,7 +11,11 @@ public static class TestApp
     {
         var builder = WebApplication.CreateBuilder(new WebApplicationOptions { EnvironmentName = "Testing" });
         builder.WebHost.UseTestServer();
-        var settings = new Dictionary<string, string?> { ["InternalApiKey"] = new string('k', 32) };
+        var settings = new Dictionary<string, string?>
+        {
+            ["InternalApiKey"] = new string('k', 32),
+            ["Jwt:PublicKeyPath"] = McArer.TestSupport.TestJwt.PublicKeyPath,
+        };
         foreach (var (k, v) in config ?? new Dictionary<string, string?>()) settings[k] = v;
         builder.Configuration.AddInMemoryCollection(settings);
         builder.AddServiceDefaults("test");

@@ -23,7 +23,7 @@ public static class InternalKey
     public static RouteGroupBuilder MapInternal(this WebApplication app)
     {
         var expected = LoadOrThrow(app.Configuration);
-        var group = app.MapGroup("/internal").ExcludeFromDescription();
+        var group = app.MapGroup("/internal").ExcludeFromDescription().AllowAnonymous(); // protected by the key, not a JWT
         group.AddEndpointFilter(async (ctx, next) =>
         {
             var given = Encoding.UTF8.GetBytes(ctx.HttpContext.Request.Headers[HeaderName].ToString());

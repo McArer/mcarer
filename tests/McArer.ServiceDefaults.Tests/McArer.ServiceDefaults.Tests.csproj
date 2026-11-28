@@ -23,5 +23,6 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\src\shared\McArer.ServiceDefaults\McArer.ServiceDefaults.csproj" />
+    <ProjectReference Include="..\McArer.TestSupport\McArer.TestSupport.csproj" />
   </ItemGroup>
 </Project>

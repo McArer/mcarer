@@ -31,6 +31,7 @@ public static class ServiceDefaultsExtensions
         builder.Services.AddHealthChecks();
         builder.Services.AddSingleton(TimeProvider.System);
         builder.Services.AddOpenApi();
+        Auth.AddJwtAuth(builder.Services);
         if (Assembly.GetEntryAssembly() is { } entry)
             builder.Services.AddValidatorsFromAssembly(entry);
         return builder;
@@ -40,15 +41,18 @@ public static class ServiceDefaultsExtensions
     {
         // Validated after Build() so test-factory config overrides are visible.
         InternalKey.LoadOrThrow(app.Configuration);
+        Auth.LoadPublicKey(app.Configuration);
 
         app.UseExceptionHandler();
         app.UseStatusCodePages();
+        app.UseAuthentication();
+        app.UseAuthorization();
 
-        app.MapHealthChecks("/health/live", new HealthCheckOptions { Predicate = _ => false });
-        app.MapHealthChecks("/health/ready", new HealthCheckOptions { Predicate = c => c.Tags.Contains(ReadyTag) });
+        app.MapHealthChecks("/health/live", new HealthCheckOptions { Predicate = _ => false }).AllowAnonymous();
+        app.MapHealthChecks("/health/ready", new HealthCheckOptions { Predicate = c => c.Tags.Contains(ReadyTag) }).AllowAnonymous();
 
         if (app.Configuration.GetValue<bool>("OpenApi:Enabled"))
-            app.MapOpenApi();
+            app.MapOpenApi().AllowAnonymous();
         return app;
     }
 }

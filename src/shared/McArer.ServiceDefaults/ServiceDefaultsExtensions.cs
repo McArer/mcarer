@@ -34,6 +34,9 @@ public static class ServiceDefaultsExtensions
 
     public static WebApplication MapServiceDefaults(this WebApplication app)
     {
+        // Validated after Build() so test-factory config overrides are visible.
+        InternalKey.LoadOrThrow(app.Configuration);
+
         app.UseExceptionHandler();
         app.UseStatusCodePages();
 

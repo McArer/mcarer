@@ -11,7 +11,9 @@ public static class TestApp
     {
         var builder = WebApplication.CreateBuilder(new WebApplicationOptions { EnvironmentName = "Testing" });
         builder.WebHost.UseTestServer();
-        if (config is not null) builder.Configuration.AddInMemoryCollection(config);
+        var settings = new Dictionary<string, string?> { ["InternalApiKey"] = new string('k', 32) };
+        foreach (var (k, v) in config ?? new Dictionary<string, string?>()) settings[k] = v;
+        builder.Configuration.AddInMemoryCollection(settings);
         builder.AddServiceDefaults("test");
         var app = builder.Build();
         app.MapServiceDefaults();

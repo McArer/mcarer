@@ -1,0 +1,47 @@
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Diagnostics.HealthChecks;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Serilog;
+using Serilog.Formatting.Compact;
+
+namespace McArer.ServiceDefaults;
+
+public static class ServiceDefaultsExtensions
+{
+    public const string ReadyTag = "ready";
+
+    public static WebApplicationBuilder AddServiceDefaults(this WebApplicationBuilder builder, string serviceName)
+    {
+        var logDirectory = builder.Configuration["Logging:Directory"];
+        builder.Services.AddSerilog((services, log) =>
+        {
+            log.ReadFrom.Configuration(builder.Configuration)
+               .Enrich.FromLogContext()
+               .Enrich.WithProperty("Service", serviceName)
+               .WriteTo.Console(new CompactJsonFormatter());
+            if (!string.IsNullOrWhiteSpace(logDirectory))
+                log.WriteTo.File(new CompactJsonFormatter(), Path.Combine(logDirectory, $"{serviceName}-.log"),
+                    rollingInterval: RollingInterval.Day, retainedFileCountLimit: 14);
+        });
+
+        builder.Services.AddProblemDetails();
+        builder.Services.AddHealthChecks();
+        builder.Services.AddSingleton(TimeProvider.System);
+        builder.Services.AddOpenApi();
+        return builder;
+    }
+
+    public static WebApplication MapServiceDefaults(this WebApplication app)
+    {
+        app.UseExceptionHandler();
+        app.UseStatusCodePages();
+
+        app.MapHealthChecks("/health/live", new HealthCheckOptions { Predicate = _ => false });
+        app.MapHealthChecks("/health/ready", new HealthCheckOptions { Predicate = c => c.Tags.Contains(ReadyTag) });
+
+        if (app.Configuration.GetValue<bool>("OpenApi:Enabled"))
+            app.MapOpenApi();
+        return app;
+    }
+}

@@ -1,2 +1,9 @@
 <Solution>
+  <Folder Name="/src/" />
+  <Folder Name="/src/shared/">
+    <Project Path="src/shared/McArer.ServiceDefaults/McArer.ServiceDefaults.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/McArer.ServiceDefaults.Tests/McArer.ServiceDefaults.Tests.csproj" />
+  </Folder>
 </Solution>

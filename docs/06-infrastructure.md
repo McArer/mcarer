@@ -25,10 +25,11 @@ mcarer/
   docs/
   src/
     shared/McArer.ServiceDefaults/
-    Identity/McArer.Identity/          + Dockerfile
-    Inventory/McArer.Inventory/        + Dockerfile
-    Receipts/McArer.Receipts/          + Dockerfile
-    Notifications/McArer.Notifications/ + Dockerfile
+    Dockerfile                         one for all services (build arg SERVICE)
+    Identity/McArer.Identity/
+    Inventory/McArer.Inventory/
+    Receipts/McArer.Receipts/
+    Notifications/McArer.Notifications/
   tests/
     McArer.Identity.Tests/
     McArer.Inventory.Tests/

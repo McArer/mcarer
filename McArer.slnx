@@ -1,9 +1,25 @@
 <Solution>
   <Folder Name="/src/" />
+  <Folder Name="/src/Identity/">
+    <Project Path="src/Identity/McArer.Identity/McArer.Identity.csproj" />
+  </Folder>
+  <Folder Name="/src/Inventory/">
+    <Project Path="src/Inventory/McArer.Inventory/McArer.Inventory.csproj" />
+  </Folder>
+  <Folder Name="/src/Notifications/">
+    <Project Path="src/Notifications/McArer.Notifications/McArer.Notifications.csproj" />
+  </Folder>
+  <Folder Name="/src/Receipts/">
+    <Project Path="src/Receipts/McArer.Receipts/McArer.Receipts.csproj" />
+  </Folder>
   <Folder Name="/src/shared/">
     <Project Path="src/shared/McArer.ServiceDefaults/McArer.ServiceDefaults.csproj" />
   </Folder>
   <Folder Name="/tests/">
+    <Project Path="tests/McArer.Identity.Tests/McArer.Identity.Tests.csproj" />
+    <Project Path="tests/McArer.Inventory.Tests/McArer.Inventory.Tests.csproj" />
+    <Project Path="tests/McArer.Notifications.Tests/McArer.Notifications.Tests.csproj" />
+    <Project Path="tests/McArer.Receipts.Tests/McArer.Receipts.Tests.csproj" />
     <Project Path="tests/McArer.ServiceDefaults.Tests/McArer.ServiceDefaults.Tests.csproj" />
     <Project Path="tests/McArer.TestSupport/McArer.TestSupport.csproj" />
   </Folder>

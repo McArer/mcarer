@@ -65,3 +65,17 @@ public class AuthTests
         (await c.GetAsync("/health/ready", TestContext.Current.CancellationToken)).StatusCode.ShouldBe(HttpStatusCode.OK);
     }
 }
+
+public class AuthClockTests
+{
+    [Fact]
+    public async Task Token_lifetime_is_checked_against_the_app_time_provider()
+    {
+        var future = new Microsoft.Extensions.Time.Testing.FakeTimeProvider(DateTimeOffset.UtcNow.AddDays(30));
+        var c = await TestApp.Start(
+            a => a.MapGet("/me-test", () => "ok"),
+            services: s => s.AddSingleton<TimeProvider>(future));
+        c.DefaultRequestHeaders.Authorization = new("Bearer", McArer.TestSupport.TestJwt.Issue(Guid.CreateVersion7(), now: future.GetUtcNow()));
+        (await c.GetAsync("/me-test", TestContext.Current.CancellationToken)).StatusCode.ShouldBe(HttpStatusCode.OK);
+    }
+}

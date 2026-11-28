@@ -1,0 +1,5 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <ItemGroup>
+    <ProjectReference Include="..\..\shared\McArer.ServiceDefaults\McArer.ServiceDefaults.csproj" />
+  </ItemGroup>
+</Project>

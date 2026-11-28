@@ -20,8 +20,9 @@ public static class Auth
     {
         services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer();
         services.AddOptions<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme)
-            .Configure<IConfiguration>((o, config) =>
+            .Configure<IConfiguration, TimeProvider>((o, config, time) =>
             {
+                var skew = TimeSpan.FromSeconds(30);
                 o.MapInboundClaims = false;
                 o.TokenValidationParameters = new TokenValidationParameters
                 {
@@ -29,8 +30,13 @@ public static class Auth
                     ValidAudience = JwtDefaults.Audience,
                     IssuerSigningKey = LoadPublicKey(config),
                     ValidAlgorithms = [SecurityAlgorithms.RsaSha256],
-                    ClockSkew = TimeSpan.FromSeconds(30),
                     NameClaimType = "name",
+                    // Check nbf/exp against the injected clock, so tests with a FakeTimeProvider see consistent time.
+                    LifetimeValidator = (notBefore, expires, _, _) =>
+                    {
+                        var now = time.GetUtcNow().UtcDateTime;
+                        return expires is not null && expires.Value > now - skew && (notBefore is null || notBefore.Value <= now + skew);
+                    },
                 };
             });
         services.AddAuthorizationBuilder()

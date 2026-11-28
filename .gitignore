@@ -489,3 +489,4 @@ deploy/local/keys/
 tests/McArer.Receipts.Eval/eval/receipts/
 *.pem
 .superpowers/
+deploy/local/logs/

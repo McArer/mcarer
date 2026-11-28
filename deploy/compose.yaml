@@ -1,0 +1,108 @@
+# The full stack for one environment (Develop or Prod). Lives next to its .env, keys/, logs/, backups/.
+# Local development adds compose.local.yaml on top (see deploy/README.md).
+
+x-service: &service
+  restart: unless-stopped
+  logging:
+    driver: json-file
+    options: { max-size: "10m", max-file: "3" }
+  depends_on:
+    postgres:
+      condition: service_healthy
+
+x-service-env: &service-env
+  ASPNETCORE_ENVIRONMENT: ${ASPNETCORE_ENVIRONMENT:-Production}
+  InternalApiKey: ${INTERNAL_API_KEY}
+  Jwt__PublicKeyPath: /keys/jwt-public.pem
+  Logging__Directory: /app/logs
+  OpenApi__Enabled: ${OPENAPI_ENABLED:-false}
+
+services:
+  postgres:
+    image: postgres:17
+    restart: unless-stopped
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: mcarer
+      IDENTITY_DB_PASSWORD: ${IDENTITY_DB_PASSWORD}
+      INVENTORY_DB_PASSWORD: ${INVENTORY_DB_PASSWORD}
+      RECEIPTS_DB_PASSWORD: ${RECEIPTS_DB_PASSWORD}
+      NOTIFICATIONS_DB_PASSWORD: ${NOTIFICATIONS_DB_PASSWORD}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./postgres/init.sh:/docker-entrypoint-initdb.d/init.sh:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d mcarer"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    logging:
+      driver: json-file
+      options: { max-size: "10m", max-file: "3" }
+
+  identity:
+    <<: *service
+    image: ghcr.io/mcarer/identity:${IMAGE_TAG}
+    environment:
+      <<: *service-env
+      ConnectionStrings__Default: Host=postgres;Database=mcarer;Username=identity_svc;Password=${IDENTITY_DB_PASSWORD}
+      Jwt__PrivateKeyPath: /keys/jwt-private.pem
+    volumes:
+      - ./keys:/keys:ro # only Identity gets the private key
+      - ./logs:/app/logs
+
+  inventory:
+    <<: *service
+    image: ghcr.io/mcarer/inventory:${IMAGE_TAG}
+    environment:
+      <<: *service-env
+      ConnectionStrings__Default: Host=postgres;Database=mcarer;Username=inventory_svc;Password=${INVENTORY_DB_PASSWORD}
+    volumes:
+      - ./keys/jwt-public.pem:/keys/jwt-public.pem:ro
+      - ./logs:/app/logs
+
+  receipts:
+    <<: *service
+    image: ghcr.io/mcarer/receipts:${IMAGE_TAG}
+    environment:
+      <<: *service-env
+      ConnectionStrings__Default: Host=postgres;Database=mcarer;Username=receipts_svc;Password=${RECEIPTS_DB_PASSWORD}
+    volumes:
+      - ./keys/jwt-public.pem:/keys/jwt-public.pem:ro
+      - ./logs:/app/logs
+
+  notifications:
+    <<: *service
+    image: ghcr.io/mcarer/notifications:${IMAGE_TAG}
+    environment:
+      <<: *service-env
+      ConnectionStrings__Default: Host=postgres;Database=mcarer;Username=notifications_svc;Password=${NOTIFICATIONS_DB_PASSWORD}
+    volumes:
+      - ./keys/jwt-public.pem:/keys/jwt-public.pem:ro
+      - ./logs:/app/logs
+
+  web:
+    image: ghcr.io/mcarer/web:${IMAGE_TAG}
+    restart: unless-stopped
+    logging:
+      driver: json-file
+      options: { max-size: "10m", max-file: "3" }
+    depends_on:
+      identity: { condition: service_healthy }
+      inventory: { condition: service_healthy }
+      receipts: { condition: service_healthy }
+      notifications: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost/"]
+      interval: 10s
+      timeout: 3s
+      retries: 6
+    networks: [default, edge]
+
+volumes:
+  pgdata:
+
+networks:
+  edge:
+    name: mcarer-edge
+    external: true

@@ -1,0 +1,43 @@
+:80 {
+	@receipts path /api/receipts/*
+	@other not path /api/receipts/*
+	request_body @receipts {
+		max_size 10MB
+	}
+	request_body @other {
+		max_size 1MB
+	}
+
+	# `route` keeps this exact order. Without it Caddy would run handle_path before respond,
+	# and internal endpoints would be reachable through the public prefix.
+	route {
+		@internal path /internal/* /api/*/internal/*
+		respond @internal 404
+
+		handle_path /api/identity/* {
+			reverse_proxy identity:8080
+		}
+		handle_path /api/inventory/* {
+			reverse_proxy inventory:8080
+		}
+		handle_path /api/receipts/* {
+			reverse_proxy receipts:8080
+		}
+		handle_path /api/notifications/* {
+			reverse_proxy notifications:8080
+		}
+		handle /api/* {
+			respond 404
+		}
+
+		handle {
+			root * /srv
+			@immutable path /assets/*
+			header @immutable Cache-Control "public, max-age=31536000, immutable"
+			header /sw.js Cache-Control "no-cache"
+			header /index.html Cache-Control "no-cache"
+			try_files {path} /index.html
+			file_server
+		}
+	}
+}

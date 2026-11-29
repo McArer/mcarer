@@ -8,7 +8,7 @@ Why a PWA and not Expo: [ADR-0003](adr/0003-pwa-over-expo.md). Requirements: APP
 |---|---|---|
 | Build | **Vite** + **React 19** + **TypeScript** (strict) | |
 | PWA | **vite-plugin-pwa** (`injectManifest` strategy) | our own service worker file, so we can add push handlers. Workbox precaches the app shell only (no data caching; offline is in the backlog) |
-| Routing | **React Router** v7 (library mode) | |
+| Routing | **React Router** v8 (library mode) | |
 | Server state | **TanStack Query** v5 | all API data. No API data in Zustand |
 | Client state | **Zustand** | access token + current user, current fridge id, UI language, theme. Small stores, one per concern |
 | UI | **Tailwind CSS** v4 + **shadcn/ui** (Radix underneath) | Radix handles RTL via `DirectionProvider` |
@@ -17,7 +17,7 @@ Why a PWA and not Expo: [ADR-0003](adr/0003-pwa-over-expo.md). Requirements: APP
 | i18n | **i18next** + **react-i18next** | `he.json`, `en.json` |
 | Dates | **date-fns** for date math on `YYYY-MM-DD` strings. `Intl.DateTimeFormat` for display | |
 | Package manager | **pnpm** | |
-| Lint/format | ESLint (typescript-eslint, react-hooks) + Prettier | |
+| Lint/format | **oxlint** (ships with the Vite template; includes the React hooks rules) + Prettier | |
 | Tests | **Vitest** + Testing Library. (Playwright end-to-end tests are in the backlog) | see [08-testing.md](08-testing.md) |
 
 ## Folder layout (`web/`)
@@ -143,7 +143,7 @@ Before upload: decode with `createImageBitmap` (respects photo orientation), sca
 ## i18n and RTL
 
 - `<html lang dir>` set from the chosen language. Hebrew → `dir="rtl"`.
-- Tailwind **logical** utilities only (`ms-*`, `pe-*`, `start-*`, `text-start`), so layouts flip without separate styles. A lint rule bans `ml-`/`mr-`/`left-`/`right-` classes.
+- Tailwind **logical** utilities only (`ms-*`, `pe-*`, `start-*`, `text-start`), so layouts flip without separate styles. A test (`src/test/rtl-classes.test.ts`) fails on physical classes: `ml-`/`mr-`/`pl-`/`pr-`/`left-`/`right-`, `text-left/right`, `border-l/r`, `rounded-l/r`. shadcn is initialised with `rtl: true`.
 - Product names show in the UI language, falling back to the other language when one is missing (fridge products may have only one name).
 - Dates and numbers formatted with `Intl` in the UI language.
 

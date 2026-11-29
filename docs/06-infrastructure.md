@@ -25,10 +25,11 @@ mcarer/
   docs/
   src/
     shared/McArer.ServiceDefaults/
-    Identity/McArer.Identity/          + Dockerfile
-    Inventory/McArer.Inventory/        + Dockerfile
-    Receipts/McArer.Receipts/          + Dockerfile
-    Notifications/McArer.Notifications/ + Dockerfile
+    Dockerfile                         one for all services (build arg SERVICE)
+    Identity/McArer.Identity/
+    Inventory/McArer.Inventory/
+    Receipts/McArer.Receipts/
+    Notifications/McArer.Notifications/
   tests/
     McArer.Identity.Tests/
     McArer.Inventory.Tests/
@@ -78,7 +79,7 @@ McArer.Inventory/
 
 Health checks on every service (`/health/ready`). `restart: unless-stopped` on every container. Services `depends_on` Postgres being healthy. Docker logging driver `json-file` with `max-size: 10m, max-file: 3`.
 
-### Caddyfile (shape)
+### Caddyfile
 
 ```caddyfile
 :80 {
@@ -91,22 +92,41 @@ Health checks on every service (`/health/ready`). `restart: unless-stopped` on e
         max_size 1MB
     }
 
-    @internal path /internal/* /api/*/internal/*
-    respond @internal 404
+    # `route` keeps this exact order. Without it Caddy would run handle_path before respond,
+    # and internal endpoints would be reachable through the public prefix.
+    route {
+        # A regexp, not a glob: in Caddy `*` matches one path segment only, so `/api/*/internal/*`
+        # would let `/api/identity/internal/users/lookup` through. Case-insensitive on purpose.
+        @internal path_regexp (?i)^/(api/[^/]+/)?internal(/|$)
+        respond @internal 404
 
-    handle_path /api/identity/*      { reverse_proxy identity:8080 }
-    handle_path /api/inventory/*     { reverse_proxy inventory:8080 }
-    handle_path /api/receipts/*      { reverse_proxy receipts:8080 }
-    handle_path /api/notifications/* { reverse_proxy notifications:8080 }
+        handle_path /api/identity/* {
+            reverse_proxy identity:8080
+        }
+        handle_path /api/inventory/* {
+            reverse_proxy inventory:8080
+        }
+        handle_path /api/receipts/* {
+            reverse_proxy receipts:8080
+        }
+        handle_path /api/notifications/* {
+            reverse_proxy notifications:8080
+        }
+        handle /api/* {
+            respond 404
+        }
 
-    handle {
-        root * /srv
-        @immutable path /assets/*
-        header @immutable Cache-Control "public, max-age=31536000, immutable"
-        header /sw.js Cache-Control "no-cache"
-        header /index.html Cache-Control "no-cache"
-        try_files {path} /index.html
-        file_server
+        handle {
+            root * /srv
+            @immutable path /assets/*
+            header @immutable Cache-Control "public, max-age=31536000, immutable"
+            # Everything else (index.html for `/` and every app route, sw.js, manifest) must revalidate,
+            # or an old index.html keeps pointing at deleted hashed assets after a deploy.
+            @revalidate not path /assets/*
+            header @revalidate Cache-Control "no-cache"
+            try_files {path} /index.html
+            file_server
+        }
     }
 }
 ```

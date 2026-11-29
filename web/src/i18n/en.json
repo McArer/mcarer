@@ -1,0 +1,11 @@
+{
+  "nav": {
+    "fridge": "Fridge",
+    "today": "Today",
+    "scan": "Scan",
+    "settings": "Settings"
+  },
+  "placeholder": {
+    "comingSoon": "Coming soon"
+  }
+}

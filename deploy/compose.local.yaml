@@ -1,0 +1,42 @@
+# Local overrides: build from source, publish ports, local keys and logs, no Cloudflare network.
+#   docker compose -p mcarer-local --env-file deploy/local/.env -f deploy/compose.yaml -f deploy/compose.local.yaml up -d --build --wait
+
+x-build: &build
+  context: ..
+  dockerfile: src/Dockerfile
+
+services:
+  postgres:
+    ports: ["5432:5432"]
+
+  identity:
+    build: { <<: *build, args: { SERVICE: Identity } }
+    volumes:
+      - ./local/keys:/keys:ro
+      - ./local/logs:/app/logs
+
+  inventory:
+    build: { <<: *build, args: { SERVICE: Inventory } }
+    volumes:
+      - ./local/keys/jwt-public.pem:/keys/jwt-public.pem:ro
+      - ./local/logs:/app/logs
+
+  receipts:
+    build: { <<: *build, args: { SERVICE: Receipts } }
+    volumes:
+      - ./local/keys/jwt-public.pem:/keys/jwt-public.pem:ro
+      - ./local/logs:/app/logs
+
+  notifications:
+    build: { <<: *build, args: { SERVICE: Notifications } }
+    volumes:
+      - ./local/keys/jwt-public.pem:/keys/jwt-public.pem:ro
+      - ./local/logs:/app/logs
+
+  web:
+    build: { context: .., dockerfile: web/Dockerfile }
+    ports: ["8080:80"]
+    networks: !override [default]
+
+networks:
+  edge: !reset null

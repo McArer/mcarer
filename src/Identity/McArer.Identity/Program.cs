@@ -26,6 +26,9 @@ builder.Services.AddIdentityCore<User>(o =>
     })
     .AddEntityFrameworkStores<IdentityDb>()
     .AddDefaultTokenProviders();
+// shortcut: Data Protection keys are in memory, so a restart voids outstanding reset links (1 hour lifetime); use PersistKeysToDbContext if this bites.
+builder.Services.Configure<DataProtectionTokenProviderOptions>(o => o.TokenLifespan = TimeSpan.FromHours(1));
+builder.Services.AddSingleton<ResetLimits>();
 // Explicit: ServiceDefaults scans the entry assembly, which is the test host under WebApplicationFactory.
 builder.Services.AddValidatorsFromAssemblyContaining<Program>();
 builder.Services.AddSingleton<AccessTokenIssuer>();
@@ -39,6 +42,7 @@ using (var scope = app.Services.CreateScope())
     scope.ServiceProvider.GetRequiredService<IdentityDb>().Database.Migrate();
 app.MapServiceDefaults();
 app.MapAuth();
+app.MapPasswordReset();
 app.MapMe();
 app.Run();
 

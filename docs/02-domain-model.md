@@ -58,6 +58,7 @@ ASP.NET Core Identity tables (`AspNetUsers` etc., renamed to snake_case), with o
 | created_at, expires_at | timestamptz | expires 30 days after issue |
 | revoked_at | timestamptz null | |
 | replaced_by_id | uuid null | set when rotated |
+| replaced_at | timestamptz null | when it was rotated; lets a retry within 30 s get the successor instead of tripping reuse detection |
 
 Password reset tokens use Identity's built-in token provider (no table). Lifespan set to 1 hour. They become invalid once used because the reset changes the security stamp.
 

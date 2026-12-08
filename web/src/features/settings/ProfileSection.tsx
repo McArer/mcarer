@@ -51,6 +51,8 @@ export default function ProfileSection() {
     queryClient.clear();
     try {
       await identity.POST('/auth/logout');
+    } catch {
+      /* offline: still sign out locally */
     } finally {
       useAuth.getState().clear();
       void navigate('/login', { replace: true });

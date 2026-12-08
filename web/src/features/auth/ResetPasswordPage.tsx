@@ -30,8 +30,11 @@ export default function ResetPasswordPage() {
       <h1 className="text-xl font-semibold">{t('auth.reset.title')}</h1>
       {done ? (
         <p role="status">{t('auth.reset.done')}</p>
-      ) : !email || !token ? (
-        <FormError message="auth.errors.badLink" />
+      ) : !email || !token || formError === 'auth.errors.badLink' ? (
+        <>
+          <FormError message="auth.errors.badLink" />
+          <Link to="/forgot-password" className="text-sm underline">{t('auth.reset.requestNew')}</Link>
+        </>
       ) : (
         <>
           <FormError message={formError} />

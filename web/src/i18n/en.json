@@ -32,7 +32,8 @@
     "reset": {
       "title": "Reset password",
       "submit": "Set new password",
-      "done": "Your password was changed. You can log in now."
+      "done": "Your password was changed. You can log in now.",
+      "requestNew": "Request a new link"
     },
     "errors": {
       "email": "Enter a valid email",
@@ -47,7 +48,7 @@
       "tooMany": "Too many attempts, try again later",
       "generic": "Something went wrong, try again",
       "network": "No connection, try again",
-      "badLink": "This reset link is invalid"
+      "badLink": "This reset link is invalid or has expired"
     }
   },
   "settings": {

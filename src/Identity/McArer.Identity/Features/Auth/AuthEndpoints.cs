@@ -2,6 +2,7 @@ using McArer.Identity.Auth;
 using McArer.Identity.Data;
 using McArer.ServiceDefaults;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
 
 namespace McArer.Identity.Features.Auth;
 
@@ -21,15 +22,24 @@ public static class AuthEndpoints
     {
         var email = req.Email.Trim();
         var user = new User { UserName = email, Email = email, DisplayName = req.DisplayName.Trim(), CreatedAt = time.GetUtcNow() };
-        var created = await users.CreateAsync(user, req.Password);
+        IdentityResult created;
+        try { created = await users.CreateAsync(user, req.Password); }
+        catch (DbUpdateException e) when (IsEmailTaken(e)) { return EmailTaken(); }
         if (!created.Succeeded)
         {
             if (created.Errors.Any(e => e.Code is nameof(IdentityErrorDescriber.DuplicateEmail) or nameof(IdentityErrorDescriber.DuplicateUserName)))
-                return Results.Problem(statusCode: StatusCodes.Status409Conflict, title: "Email already registered", type: "EmailTaken");
+                return EmailTaken();
             return TypedResults.ValidationProblem(created.Errors.ToDictionary(e => e.Code, e => new[] { e.Description }));
         }
         return await SignIn(http, user, tokens, refresh, time, config);
     }
+
+    static IResult EmailTaken() =>
+        Results.Problem(statusCode: StatusCodes.Status409Conflict, title: "Email already registered", type: "EmailTaken");
+
+    // A concurrent registration of the same email loses at the unique index instead of in UserManager's check.
+    public static bool IsEmailTaken(DbUpdateException e) =>
+        e.InnerException is Npgsql.PostgresException { SqlState: "23505", ConstraintName: "ix_users_normalized_email" };
 
     static async Task<IResult> Login(LoginRequest req, HttpContext http, UserManager<User> users,
         AccessTokenIssuer tokens, RefreshTokenStore refresh, TimeProvider time, IConfiguration config)

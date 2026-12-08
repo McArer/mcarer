@@ -98,4 +98,17 @@ public class EmailTests(PostgresFixture postgres)
         var ex = Should.Throw<Exception>(() => f.CreateClient());
         ex.ToString().ShouldContain("Email:Provider");
     }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    public void Validate_fails_without_base_url(string? baseUrl)
+    {
+        var cfg = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
+        {
+            ["Email:Provider"] = "Log", ["App:BaseUrl"] = baseUrl,
+        }).Build();
+        var env = new Microsoft.Extensions.Hosting.Internal.HostingEnvironment { EnvironmentName = "Development" };
+        Should.Throw<InvalidOperationException>(() => EmailSetup.Validate(cfg, env)).Message.ShouldContain("App:BaseUrl");
+    }
 }

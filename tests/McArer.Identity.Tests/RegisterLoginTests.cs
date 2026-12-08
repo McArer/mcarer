@@ -55,6 +55,34 @@ public class RegisterLoginTests(PostgresFixture postgres)
         (await Json(r))["type"]!.GetValue<string>().ShouldBe("EmailTaken");
     }
 
+    [Theory]
+    [InlineData("o'brien@example.com")]
+    [InlineData("dañ@example.com")]
+    public async Task Register_accepts_valid_emails_with_apostrophe_or_non_ascii(string email)
+    {
+        var (_, c) = await Setup();
+        (await Register(c, email)).StatusCode.ShouldBe(HttpStatusCode.OK);
+        (await Login(c, email, "password1")).StatusCode.ShouldBe(HttpStatusCode.OK);
+    }
+
+    [Fact]
+    public async Task Parallel_registrations_of_one_email_never_500()
+    {
+        var (_, c) = await Setup();
+        var rs = await Task.WhenAll(Enumerable.Range(0, 8).Select(_ => Register(c, "race@example.com")));
+        rs.Count(r => r.StatusCode == HttpStatusCode.OK).ShouldBe(1);
+        rs.Count(r => r.StatusCode == HttpStatusCode.Conflict).ShouldBe(7);
+    }
+
+    [Fact]
+    public void Unique_violation_on_email_index_is_recognised()
+    {
+        var pg = new Npgsql.PostgresException("m", "ERROR", "ERROR", "23505", constraintName: "ix_users_normalized_email");
+        McArer.Identity.Features.Auth.AuthEndpoints.IsEmailTaken(new DbUpdateException("x", pg)).ShouldBeTrue();
+        var other = new Npgsql.PostgresException("m", "ERROR", "ERROR", "23505", constraintName: "other");
+        McArer.Identity.Features.Auth.AuthEndpoints.IsEmailTaken(new DbUpdateException("x", other)).ShouldBeFalse();
+    }
+
     [Fact]
     public async Task Register_trims_email_and_login_ignores_case()
     {

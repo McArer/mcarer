@@ -10,6 +10,7 @@
     "typecheck": "tsc -b --noEmit",
     "test": "vitest run",
     "format": "prettier --write src",
+    "gen:api": "pnpm dlx openapi-typescript@7.13.0 http://localhost:8080/api/identity/openapi/v1.json -o src/api/generated/identity.ts",
     "preview": "vite preview"
   },
   "dependencies": {
@@ -19,6 +20,7 @@
     "cn": "^0.5.2",
     "i18next": "^27.2.10",
     "lucide-react": "^1.83.0",
+    "openapi-fetch": "^0.17.0",
     "radix-ui": "^1.8.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",

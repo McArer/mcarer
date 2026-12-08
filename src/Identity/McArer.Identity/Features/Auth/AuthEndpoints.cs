@@ -10,10 +10,10 @@ public static class AuthEndpoints
     public static void MapAuth(this IEndpointRouteBuilder app)
     {
         var g = app.MapGroup("/auth").AllowAnonymous();
-        g.MapPost("/register", Register).Validate<RegisterRequest>();
-        g.MapPost("/login", Login).Validate<LoginRequest>();
-        g.MapPost("/refresh", Refresh);
-        g.MapPost("/logout", Logout);
+        g.MapPost("/register", Register).Validate<RegisterRequest>().Produces<AuthResponse>();
+        g.MapPost("/login", Login).Validate<LoginRequest>().Produces<AuthResponse>();
+        g.MapPost("/refresh", Refresh).Produces<AuthResponse>();
+        g.MapPost("/logout", Logout).Produces(StatusCodes.Status204NoContent);
     }
 
     static async Task<IResult> Register(RegisterRequest req, HttpContext http, UserManager<User> users,

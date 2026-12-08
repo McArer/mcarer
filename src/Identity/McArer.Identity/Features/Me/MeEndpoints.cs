@@ -32,9 +32,9 @@ public static class MeEndpoints
         app.MapGet("/me", async (ClaimsPrincipal principal, UserManager<User> users) =>
             await users.FindByIdAsync(principal.UserId().ToString()) is { } u
                 ? Results.Ok(UserDto.From(u))
-                : Results.Unauthorized());
-        app.MapPatch("/me", UpdateProfile).Validate<UpdateProfileRequest>();
-        app.MapPost("/me/password", ChangePassword).Validate<ChangePasswordRequest>();
+                : Results.Unauthorized()).Produces<UserDto>();
+        app.MapPatch("/me", UpdateProfile).Validate<UpdateProfileRequest>().Produces<UserDto>();
+        app.MapPost("/me/password", ChangePassword).Validate<ChangePasswordRequest>().Produces<AuthResponse>();
     }
 
     static async Task<IResult> UpdateProfile(UpdateProfileRequest req, ClaimsPrincipal principal, UserManager<User> users)

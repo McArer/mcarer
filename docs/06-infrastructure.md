@@ -82,6 +82,13 @@ Health checks on every service (`/health/ready`). `restart: unless-stopped` on e
 ### Caddyfile
 
 ```caddyfile
+{
+    servers {
+        trusted_proxies static private_ranges
+        client_ip_headers CF-Connecting-IP
+    }
+}
+
 :80 {
     @receipts path /api/receipts/*
     @other not path /api/receipts/*
@@ -101,16 +108,24 @@ Health checks on every service (`/health/ready`). `restart: unless-stopped` on e
         respond @internal 404
 
         handle_path /api/identity/* {
-            reverse_proxy identity:8080
+            reverse_proxy identity:8080 {
+                header_up X-Forwarded-For {client_ip}
+            }
         }
         handle_path /api/inventory/* {
-            reverse_proxy inventory:8080
+            reverse_proxy inventory:8080 {
+                header_up X-Forwarded-For {client_ip}
+            }
         }
         handle_path /api/receipts/* {
-            reverse_proxy receipts:8080
+            reverse_proxy receipts:8080 {
+                header_up X-Forwarded-For {client_ip}
+            }
         }
         handle_path /api/notifications/* {
-            reverse_proxy notifications:8080
+            reverse_proxy notifications:8080 {
+                header_up X-Forwarded-For {client_ip}
+            }
         }
         handle /api/* {
             respond 404

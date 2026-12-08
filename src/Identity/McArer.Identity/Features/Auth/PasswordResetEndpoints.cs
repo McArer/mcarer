@@ -39,7 +39,10 @@ public static class PasswordResetEndpoints
         ResetLimits limits, UserManager<User> users, IEmailSender email, IConfiguration config, ILogger<ResetLimits> log)
     {
         if (!limits.TryTakeIp(http.Connection.RemoteIpAddress?.ToString()))
+        {
+            log.LogWarning("Forgot-password rate limit hit for {ClientIp}", http.Connection.RemoteIpAddress);
             return Results.Problem(statusCode: StatusCodes.Status429TooManyRequests, title: "Too many requests, try again later");
+        }
 
         var shape = await validator.ValidateAsync(req, http.RequestAborted);
         if (!shape.IsValid)

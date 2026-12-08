@@ -44,7 +44,7 @@ The refresh cookie is `mcarer_rt`, `HttpOnly; Secure; SameSite=Strict; Path=/api
 - **Refresh rotation:** on refresh, look up the hash. If revoked, or replaced more than 30 seconds ago, revoke the whole family and return 401. Otherwise mark it replaced and issue a new token in the same family, with a new 30-day expiry (so "30 days of inactivity").
 - **Two tabs refreshing at once:** both send the same cookie. The second request finds a token replaced less than 30 seconds ago. It gets 401 `RefreshRace` without revoking anything. By then the browser holds the new cookie, so the PWA retries the refresh once on `RefreshRace`.
 - **Login limit (AUTH-9):** Identity's built-in lockout, `MaxFailedAccessAttempts = 10` and `DefaultLockoutTimeSpan = 15 min`. A locked account gets 429. The check runs before the password is verified, so the 11th attempt gets 429 even with the right password. Unknown emails get the normal 401 (a dummy hash keeps timing similar). Lockout times use the wall clock, not `TimeProvider`.
-- **Cleanup:** a daily background task deletes expired refresh tokens.
+- **Cleanup:** `RefreshTokenCleanup`, a background service, deletes expired refresh tokens every 24 hours.
 
 ## Behind the proxy
 

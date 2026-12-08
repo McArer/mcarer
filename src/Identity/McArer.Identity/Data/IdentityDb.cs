@@ -27,6 +27,7 @@ public class IdentityDb(DbContextOptions<IdentityDb> options) : IdentityUserCont
         {
             e.ToTable("refresh_tokens");
             e.HasIndex(t => t.TokenHash).IsUnique();
+            e.HasIndex(t => t.FamilyId);
             e.HasOne<User>().WithMany().HasForeignKey(t => t.UserId).OnDelete(DeleteBehavior.Cascade);
         });
     }

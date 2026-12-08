@@ -138,6 +138,12 @@ namespace McArer.Identity.Data.Migrations
                 });
 
             migrationBuilder.CreateIndex(
+                name: "ix_refresh_tokens_family_id",
+                schema: "identity",
+                table: "refresh_tokens",
+                column: "family_id");
+
+            migrationBuilder.CreateIndex(
                 name: "ix_refresh_tokens_token_hash",
                 schema: "identity",
                 table: "refresh_tokens",

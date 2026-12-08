@@ -97,9 +97,41 @@ public class RefreshTokenStoreTests(PostgresFixture postgres)
             using var s3 = c.Factory.Services.CreateScope();
             var db = Get<IdentityDb>(s3);
             (await db.RefreshTokens.CountAsync(t => t.RevokedAt != null, TestContext.Current.CancellationToken)).ShouldBe(0);
+            (await db.RefreshTokens.CountAsync(t => t.ReplacedAt == null && t.RevokedAt == null && t.FamilyId == db.RefreshTokens.Where(x => x.TokenHash == System.Security.Cryptography.SHA256.HashData(Encoding.ASCII.GetBytes(ok.NewToken))).Select(x => x.FamilyId).First(), TestContext.Current.CancellationToken)).ShouldBe(1);
             raw = ok.NewToken; // next round rotates the successor
             c.Factory.Time.Advance(TimeSpan.FromMinutes(1));
         }
+    }
+
+    [Fact]
+    public async Task Successor_surviving_a_overlapping_revoke_cannot_rotate_and_ends_revoked()
+    {
+        var c = await Setup();
+        using var s = c.Factory.Services.CreateScope();
+        var store = Get<RefreshTokenStore>(s);
+        var db = Get<IdentityDb>(s);
+        var raw = await store.IssueAsync(c.UserId);
+        var live = ((RotateResult.Ok)await store.RotateAsync(raw)).NewToken;
+        // simulate the race outcome: revoke the family's rows except the live successor
+        await db.RefreshTokens.Where(t => t.ReplacedAt != null).ExecuteUpdateAsync(u => u.SetProperty(t => t.RevokedAt, c.Factory.Time.GetUtcNow()), TestContext.Current.CancellationToken);
+
+        (await store.RotateAsync(live)).ShouldBeOfType<RotateResult.Invalid>();
+        (await db.RefreshTokens.AsNoTracking().CountAsync(t => t.RevokedAt == null, TestContext.Current.CancellationToken)).ShouldBe(0);
+    }
+
+    [Fact]
+    public async Task Revoked_token_revokes_whole_family()
+    {
+        var c = await Setup();
+        using var s = c.Factory.Services.CreateScope();
+        var store = Get<RefreshTokenStore>(s);
+        var db = Get<IdentityDb>(s);
+        var raw = await store.IssueAsync(c.UserId);
+        var live = ((RotateResult.Ok)await store.RotateAsync(raw)).NewToken;
+        await db.RefreshTokens.Where(t => t.ReplacedAt != null).ExecuteUpdateAsync(u => u.SetProperty(t => t.RevokedAt, c.Factory.Time.GetUtcNow()), TestContext.Current.CancellationToken);
+
+        (await store.RotateAsync(raw)).ShouldBeOfType<RotateResult.Invalid>();
+        (await db.RefreshTokens.AsNoTracking().CountAsync(t => t.RevokedAt == null, TestContext.Current.CancellationToken)).ShouldBe(0);
     }
 
     [Fact]

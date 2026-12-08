@@ -38,22 +38,25 @@ public sealed class RefreshTokenStore(IdentityDb db, TimeProvider time)
         var now = time.GetUtcNow();
         var hash = Hash(rawToken);
         var old = await db.RefreshTokens.AsNoTracking().FirstOrDefaultAsync(t => t.TokenHash == hash);
-        if (old is null || old.RevokedAt is not null || old.ExpiresAt <= now) return new RotateResult.Invalid();
+        if (old is null || old.ExpiresAt <= now) return new RotateResult.Invalid();
+        if (old.RevokedAt is not null) { await RevokeFamily(old.FamilyId); return new RotateResult.Invalid(); }
         if (old.ReplacedAt is { } at) return await Reused(old, at, now);
 
         var successor = NewToken(old.UserId, old.FamilyId, now, out var raw);
         await using var tx = await db.Database.BeginTransactionAsync();
         // Atomic claim: a concurrent rotation of the same token blocks on the row lock, then matches 0 rows.
         var claimed = await db.RefreshTokens
-            .Where(t => t.Id == old.Id && t.ReplacedAt == null && t.RevokedAt == null)
+            .Where(t => t.Id == old.Id && t.ReplacedAt == null && t.RevokedAt == null
+                // a family with any revoked row is dead: closes the window where a revoke overlapped a rotation and missed the successor
+                && !db.RefreshTokens.Any(o => o.FamilyId == t.FamilyId && o.RevokedAt != null))
             .ExecuteUpdateAsync(s => s.SetProperty(t => t.ReplacedAt, now).SetProperty(t => t.ReplacedById, successor.Id));
         if (claimed == 0)
         {
             await tx.RollbackAsync();
             var current = await db.RefreshTokens.AsNoTracking().FirstAsync(t => t.Id == old.Id);
-            return current.RevokedAt is not null ? new RotateResult.Invalid()
-                : current.ReplacedAt is { } at2 ? await Reused(current, at2, now)
-                : new RotateResult.Invalid();
+            if (current.RevokedAt is null && current.ReplacedAt is { } at2) return await Reused(current, at2, now);
+            await RevokeFamily(current.FamilyId);
+            return new RotateResult.Invalid();
         }
         db.RefreshTokens.Add(successor);
         await db.SaveChangesAsync();

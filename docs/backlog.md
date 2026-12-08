@@ -52,6 +52,8 @@ These were fully designed, then cut on 2026-11-28 to keep v1 small. The designs 
 - **Google sign-in.**
 - **Join codes** (short codes typed in) as an alternative to links.
 - **Invite approval**: the owner approves people who used a link.
+- **Atomic password reset.** If `RevokeAllAsync` fails after `ResetPasswordAsync` succeeded, the reset link is spent and old refresh tokens survive. Wrap both in one transaction, or retry the revoke.
+- **Keep the session on refresh 5xx or network errors.** Today any non-OK refresh clears the session. Clear it only on 401, so an Identity restart doesn't log users out.
 
 ## App
 

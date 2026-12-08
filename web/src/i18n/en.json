@@ -7,5 +7,56 @@
   },
   "placeholder": {
     "comingSoon": "Coming soon"
+  },
+  "auth": {
+    "email": "Email",
+    "password": "Password",
+    "newPassword": "New password",
+    "displayName": "Display name",
+    "login": {
+      "title": "Log in",
+      "submit": "Log in",
+      "forgot": "Forgot your password?",
+      "toRegister": "Create an account"
+    },
+    "register": {
+      "title": "Create an account",
+      "submit": "Create account",
+      "toLogin": "Back to log in"
+    },
+    "forgot": {
+      "title": "Forgot password",
+      "submit": "Send reset link",
+      "sent": "If an account exists for that email, a reset link is on its way."
+    },
+    "reset": {
+      "title": "Reset password",
+      "submit": "Set new password",
+      "done": "Your password was changed. You can log in now."
+    },
+    "errors": {
+      "email": "Enter a valid email",
+      "passwordShort": "Password must be at least 8 characters",
+      "passwordLong": "Password must be at most 128 characters",
+      "nameRequired": "Enter a display name",
+      "nameLong": "Name must be at most 50 characters",
+      "required": "This field is required",
+      "emailTaken": "This email is already registered",
+      "wrongPassword": "Current password is wrong",
+      "badCredentials": "Wrong email or password",
+      "tooMany": "Too many attempts, try again later",
+      "generic": "Something went wrong, try again",
+      "network": "No connection, try again",
+      "badLink": "This reset link is invalid"
+    }
+  },
+  "settings": {
+    "profile": "Profile",
+    "save": "Save",
+    "saved": "Saved",
+    "changePassword": "Change password",
+    "currentPassword": "Current password",
+    "passwordChanged": "Password changed. Other devices were signed out.",
+    "logout": "Log out"
   }
 }

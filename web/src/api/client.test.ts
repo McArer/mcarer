@@ -52,7 +52,7 @@ describe('api client session', () => {
     expect(bodies).toEqual(['{"displayName":"B"}', '{"displayName":"B"}']);
   });
 
-  it('RefreshRace is retried once then succeeds', async () => {
+  it('RefreshRace is retried then succeeds', async () => {
     let calls = 0;
     fetchMock.mockImplementation(async () => (++calls === 1 ? problem(401, 'RefreshRace') : json(session('new'))));
 
@@ -61,11 +61,19 @@ describe('api client session', () => {
     expect(useAuth.getState().accessToken).toBe('new');
   });
 
-  it('RefreshRace twice fails and clears the session', async () => {
+  it('RefreshRace survives two racing retries', async () => {
+    let calls = 0;
+    fetchMock.mockImplementation(async () => (++calls <= 2 ? problem(401, 'RefreshRace') : json(session('new'))));
+
+    expect(await refreshSession()).toBe(true);
+    expect(calls).toBe(3);
+  });
+
+  it('RefreshRace that never resolves fails and clears the session', async () => {
     fetchMock.mockImplementation(async () => problem(401, 'RefreshRace'));
 
     expect(await refreshSession()).toBe(false);
-    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(fetchMock).toHaveBeenCalledTimes(4);
     expect(useAuth.getState().accessToken).toBeNull();
   });
 

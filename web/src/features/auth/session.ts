@@ -2,6 +2,9 @@ import { useAuth, type AuthResponse } from '../../stores/auth';
 
 const REFRESH_URL = '/api/identity/auth/refresh';
 
+const RACE_RETRIES = 3;
+const RACE_DELAY_MS = 200;
+
 type Attempt = { ok: true; body: AuthResponse } | { ok: false; race: boolean };
 
 async function attempt(): Promise<Attempt> {
@@ -14,8 +17,11 @@ async function attempt(): Promise<Attempt> {
 async function refresh(): Promise<boolean> {
   try {
     let result = await attempt();
-    // Another tab rotated the same cookie a moment ago; its new cookie is already set, so one retry is enough.
-    if (!result.ok && result.race) result = await attempt();
+    // Another tab rotated the same cookie a moment ago. Its Set-Cookie may not have landed yet, so wait and retry a few times.
+    for (let i = 0; i < RACE_RETRIES && !result.ok && result.race; i++) {
+      await new Promise((r) => setTimeout(r, RACE_DELAY_MS));
+      result = await attempt();
+    }
     if (result.ok) {
       useAuth.getState().setSession(result.body);
       return true;

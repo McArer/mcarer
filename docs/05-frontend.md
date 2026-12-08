@@ -52,8 +52,10 @@ Each feature folder holds its routes, components, query hooks (`useItems`, `useR
 
 - Access token in memory (Zustand), never in `localStorage`.
 - On app start: `POST /api/identity/auth/refresh`. Success → logged in. 401 → login screen.
-- openapi-fetch middleware adds `Authorization: Bearer`. On a 401 it refreshes once (a single shared in-flight promise so parallel requests don't refresh twice) and retries. A second 401 → logout. Requests to `/auth/*` are never retried. A `RefreshRace` 401 (another tab just rotated the cookie) is retried once inside the shared refresh. Offline at start counts as logged out.
-- Logout: delete this device's push subscription, call `/auth/logout`, clear the TanStack Query cache.
+- openapi-fetch middleware adds `Authorization: Bearer`. On a 401 it refreshes once (a single shared in-flight promise so parallel requests don't refresh twice) and retries. A second 401 → logout. Requests to `/auth/*` are never retried. A `RefreshRace` 401 (another tab just rotated the cookie) is retried up to 3 times, 200 ms apart, inside the shared refresh (the other tab's Set-Cookie may not have landed yet). Offline at start counts as logged out.
+- Logout (Settings): clear the TanStack Query cache, call `/auth/logout`, then clear the session. (Deleting the push subscription joins this in the notifications milestone.)
+- `<RequireAuth>` wraps every route except `/login`, `/register`, `/forgot-password`, `/reset-password`: spinner until the bootstrap refresh settles, then `/login?next=<path>` if logged out. `next` is honored only for same-origin relative paths.
+- Forms use react-hook-form + zod (`features/auth/schemas.ts`, mirroring the server rules). Server `errors` map onto fields; 409 `EmailTaken` is an email error, 401/429/network are form-level messages.
 
 ## Screens and routes
 

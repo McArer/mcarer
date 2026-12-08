@@ -12,6 +12,7 @@ builder.Services.AddDbContext<IdentityDb>(o => o
 builder.Services.AddHealthChecks().AddDbContextCheck<IdentityDb>("db", tags: ["ready"]);
 
 builder.Services.AddSingleton<AccessTokenIssuer>();
+builder.Services.AddScoped<RefreshTokenStore>();
 
 var app = builder.Build();
 app.Services.GetRequiredService<AccessTokenIssuer>(); // fail at startup if the private key is missing

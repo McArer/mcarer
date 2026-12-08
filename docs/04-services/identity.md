@@ -23,7 +23,7 @@ Accounts, login, tokens and password reset. Covers AUTH-1 to AUTH-10 in [01-requ
 | PATCH | `/me` | JWT | `{ displayName }` → user | |
 | POST | `/me/password` | JWT | `{ currentPassword, newPassword }` → 204 | revokes the user's other sessions, keeps the current one |
 
-The refresh cookie is `mcarer_rt`, `HttpOnly; Secure; SameSite=Strict; Path=/api/identity/auth; Max-Age=30d`.
+The refresh cookie is `mcarer_rt`, `HttpOnly; Secure; SameSite=Strict; Path=/api/identity/auth; Max-Age=30d`. The path comes from config `Auth:CookiePath`.
 
 ## Internal endpoints (`/internal`, `X-Internal-Key` required)
 
@@ -43,7 +43,7 @@ The refresh cookie is `mcarer_rt`, `HttpOnly; Secure; SameSite=Strict; Path=/api
 - **Signing:** RS256 with a 2048-bit key. PEM files mounted at `/keys/jwt-private.pem` (Identity only) and `/keys/jwt-public.pem` (all services). Generated once per environment with `openssl`. Instructions in [06-infrastructure.md](../06-infrastructure.md#secrets).
 - **Refresh rotation:** on refresh, look up the hash. If revoked, or replaced more than 30 seconds ago, revoke the whole family and return 401. Otherwise mark it replaced and issue a new token in the same family, with a new 30-day expiry (so "30 days of inactivity").
 - **Two tabs refreshing at once:** both send the same cookie. The second request finds a token replaced less than 30 seconds ago. It gets 401 `RefreshRace` without revoking anything. By then the browser holds the new cookie, so the PWA retries the refresh once on `RefreshRace`.
-- **Login limit (AUTH-9):** Identity's built-in lockout, `MaxFailedAccessAttempts = 10` and `DefaultLockoutTimeSpan = 15 min`. A locked account gets 429. Unknown emails get the normal 401.
+- **Login limit (AUTH-9):** Identity's built-in lockout, `MaxFailedAccessAttempts = 10` and `DefaultLockoutTimeSpan = 15 min`. A locked account gets 429. The check runs before the password is verified, so the 11th attempt gets 429 even with the right password. Unknown emails get the normal 401 (a dummy hash keeps timing similar). Lockout times use the wall clock, not `TimeProvider`.
 - **Cleanup:** a daily background task deletes expired refresh tokens.
 
 ## Behind the proxy

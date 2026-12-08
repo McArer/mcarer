@@ -1,6 +1,10 @@
+using FluentValidation;
 using McArer.Identity.Auth;
 using McArer.Identity.Data;
+using McArer.Identity.Features.Auth;
+using McArer.Identity.Features.Me;
 using McArer.ServiceDefaults;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -11,6 +15,18 @@ builder.Services.AddDbContext<IdentityDb>(o => o
     .UseSnakeCaseNamingConvention());
 builder.Services.AddHealthChecks().AddDbContextCheck<IdentityDb>("db", tags: ["ready"]);
 
+builder.Services.AddIdentityCore<User>(o =>
+    {
+        o.User.RequireUniqueEmail = true;
+        o.Password.RequiredLength = 8;
+        o.Password.RequireDigit = o.Password.RequireLowercase = o.Password.RequireUppercase = o.Password.RequireNonAlphanumeric = false;
+        o.Lockout.MaxFailedAccessAttempts = 10;
+        o.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(15);
+    })
+    .AddEntityFrameworkStores<IdentityDb>()
+    .AddDefaultTokenProviders();
+// Explicit: ServiceDefaults scans the entry assembly, which is the test host under WebApplicationFactory.
+builder.Services.AddValidatorsFromAssemblyContaining<Program>();
 builder.Services.AddSingleton<AccessTokenIssuer>();
 builder.Services.AddScoped<RefreshTokenStore>();
 
@@ -19,6 +35,8 @@ app.Services.GetRequiredService<AccessTokenIssuer>(); // fail at startup if the 
 using (var scope = app.Services.CreateScope())
     scope.ServiceProvider.GetRequiredService<IdentityDb>().Database.Migrate();
 app.MapServiceDefaults();
+app.MapAuth();
+app.MapMe();
 app.Run();
 
 public partial class Program;

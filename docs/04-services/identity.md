@@ -15,8 +15,8 @@ Accounts, login, tokens and password reset. Covers AUTH-1 to AUTH-10 in [01-requ
 |---|---|---|---|---|
 | POST | `/auth/register` | — | `{ email, password, displayName }` → `{ accessToken, user }` + refresh cookie | 409 if email taken |
 | POST | `/auth/login` | — | `{ email, password }` → `{ accessToken, user }` + refresh cookie | 401 on bad credentials (same message for unknown email and wrong password). Rate limit AUTH-9 → 429 |
-| POST | `/auth/refresh` | cookie | → `{ accessToken, user }` + new cookie | rotates; reuse of an old token revokes the family → 401 |
-| POST | `/auth/logout` | cookie | → 204 | revokes this token family, clears cookie |
+| POST | `/auth/refresh` | cookie | → `{ accessToken, user }` + new cookie | rotates; reuse of an old token revokes the family → 401 (cookie cleared). Reuse within 30 s → 401 `RefreshRace`, cookie untouched |
+| POST | `/auth/logout` | cookie | → 204 | revokes this token family, clears cookie. Always 204, also without or with an unknown cookie |
 | POST | `/auth/forgot-password` | — | `{ email }` → 202 always | sends the email only if the account exists. Rate limit: 3 per email per hour, 20 per IP per hour |
 | POST | `/auth/reset-password` | — | `{ email, token, newPassword }` → 204 | revokes all refresh tokens of the user (AUTH-6) |
 | GET | `/me` | JWT | → `{ id, email, displayName }` | |

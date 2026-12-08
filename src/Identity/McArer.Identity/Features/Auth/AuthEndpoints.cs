@@ -12,6 +12,8 @@ public static class AuthEndpoints
         var g = app.MapGroup("/auth").AllowAnonymous();
         g.MapPost("/register", Register).Validate<RegisterRequest>();
         g.MapPost("/login", Login).Validate<LoginRequest>();
+        g.MapPost("/refresh", Refresh);
+        g.MapPost("/logout", Logout);
     }
 
     static async Task<IResult> Register(RegisterRequest req, HttpContext http, UserManager<User> users,
@@ -49,13 +51,42 @@ public static class AuthEndpoints
         return await SignIn(http, user, tokens, refresh, time, config);
     }
 
+    static string CookiePath(IConfiguration config) => config.GetValue("Auth:CookiePath", "/api/identity/auth")!;
+
+    static async Task<IResult> Refresh(HttpContext http, UserManager<User> users, AccessTokenIssuer tokens,
+        RefreshTokenStore refresh, TimeProvider time, IConfiguration config)
+    {
+        var path = CookiePath(config);
+        var raw = RefreshCookie.Read(http.Request);
+        var result = raw is null ? new RotateResult.Invalid() : await refresh.RotateAsync(raw);
+        switch (result)
+        {
+            case RotateResult.Ok ok when await users.FindByIdAsync(ok.UserId.ToString()) is { } user:
+                RefreshCookie.Set(http.Response, ok.NewToken, path, time.GetUtcNow() + RefreshCookie.MaxAge);
+                return TypedResults.Ok(new AuthResponse(tokens.Issue(user), UserDto.From(user)));
+            case RotateResult.Race:
+                // Cookie untouched: the winning request already delivered the new one.
+                return Results.Problem(statusCode: StatusCodes.Status401Unauthorized, title: "Refresh already in progress, retry", type: "RefreshRace");
+            default:
+                RefreshCookie.Clear(http.Response, path);
+                return Results.Problem(statusCode: StatusCodes.Status401Unauthorized, title: "Session expired");
+        }
+    }
+
+    static async Task<IResult> Logout(HttpContext http, RefreshTokenStore refresh, IConfiguration config)
+    {
+        if (RefreshCookie.Read(http.Request) is { } raw) await refresh.RevokeFamilyOfAsync(raw);
+        RefreshCookie.Clear(http.Response, CookiePath(config));
+        return TypedResults.NoContent();
+    }
+
     static IResult WrongCredentials() =>
         Results.Problem(statusCode: StatusCodes.Status401Unauthorized, title: "Wrong email or password");
 
     static async Task<IResult> SignIn(HttpContext http, User user, AccessTokenIssuer tokens, RefreshTokenStore refresh, TimeProvider time, IConfiguration config)
     {
         var raw = await refresh.IssueAsync(user.Id);
-        RefreshCookie.Set(http.Response, raw, config.GetValue("Auth:CookiePath", "/api/identity/auth")!,
+        RefreshCookie.Set(http.Response, raw, CookiePath(config),
             time.GetUtcNow() + RefreshCookie.MaxAge);
         return TypedResults.Ok(new AuthResponse(tokens.Issue(user), UserDto.From(user)));
     }

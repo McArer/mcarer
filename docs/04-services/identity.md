@@ -7,7 +7,7 @@ Accounts, login, tokens and password reset. Covers AUTH-1 to AUTH-10 in [01-requ
 - ASP.NET Core Identity (`AddIdentityCore<User>` + EF Core stores). Only the user manager, password hasher and token providers. No cookie auth, no Razor UI.
 - Our own small token service for JWT access tokens + refresh token rotation.
 - `Microsoft.AspNetCore.RateLimiting` for login and reset limits.
-- Email: `IEmailSender` with two implementations, `ResendEmailSender` (HTTP call to Resend's API, free tier 3,000/month) and `LogEmailSender` (writes the email to the log, for Local and tests). Chosen by config `Email:Provider`.
+- Email: `IEmailSender` with two implementations, `ResendEmailSender` (HTTP call to Resend's API, free tier 3,000/month) and `LogEmailSender` (writes the email to the log, for Local and tests). Chosen by config `Email:Provider` (`Log` or `Resend`, case-insensitive; anything else fails startup, and `Log` fails startup in Production). Resend needs `Email:Resend:ApiKey` and `Email:From`; reset links use `App:BaseUrl`.
 
 ## Public endpoints (`/api/identity`)
 

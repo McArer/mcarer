@@ -190,6 +190,7 @@ Each environment's `C:\mcarer\<env>\.env` (never in git; `deploy/env/example.env
 | `INTERNAL_API_KEY` | all services | `openssl rand -base64 32` |
 | `ANTHROPIC_API_KEY` | receipts | Anthropic Console (separate key per environment, with a spend limit) |
 | `RESEND_API_KEY` | identity | Resend dashboard |
+| `EMAIL_FROM` | identity | `McArer <noreply@<domain>>`, on the domain verified in Resend |
 | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` | notifications | `npx web-push generate-vapid-keys`. Subject `mailto:<author email>` |
 | `APP_BASE_URL` | identity (reset links), inventory (invite links) | `https://app.<domain>` |
 | `IMAGE_TAG` | compose | `develop` / `main` |

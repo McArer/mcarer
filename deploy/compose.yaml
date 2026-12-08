@@ -47,6 +47,10 @@ services:
       <<: *service-env
       ConnectionStrings__Default: Host=postgres;Database=mcarer;Username=identity_svc;Password=${IDENTITY_DB_PASSWORD}
       Jwt__PrivateKeyPath: /keys/jwt-private.pem
+      Email__Provider: Resend
+      Email__From: ${EMAIL_FROM:-}
+      Email__Resend__ApiKey: ${RESEND_API_KEY:-}
+      App__BaseUrl: ${APP_BASE_URL}
     volumes:
       - ./keys:/keys:ro # only Identity gets the private key
       - ./logs:/app/logs

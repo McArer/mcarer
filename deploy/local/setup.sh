@@ -18,6 +18,7 @@ RECEIPTS_DB_PASSWORD=$(secret 24)
 NOTIFICATIONS_DB_PASSWORD=$(secret 24)
 INTERNAL_API_KEY=$(secret 48)
 APP_BASE_URL=http://localhost:8080
+EMAIL_FROM=McArer <noreply@localhost>
 EOF
 	echo "created deploy/local/.env"
 fi

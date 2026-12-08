@@ -1,6 +1,7 @@
 using FluentValidation;
 using McArer.Identity.Auth;
 using McArer.Identity.Data;
+using McArer.Identity.Email;
 using McArer.Identity.Features.Auth;
 using McArer.Identity.Features.Me;
 using McArer.ServiceDefaults;
@@ -29,8 +30,10 @@ builder.Services.AddIdentityCore<User>(o =>
 builder.Services.AddValidatorsFromAssemblyContaining<Program>();
 builder.Services.AddSingleton<AccessTokenIssuer>();
 builder.Services.AddScoped<RefreshTokenStore>();
+builder.AddEmail();
 
 var app = builder.Build();
+EmailSetup.Validate(app.Configuration, app.Environment);
 app.Services.GetRequiredService<AccessTokenIssuer>(); // fail at startup if the private key is missing
 using (var scope = app.Services.CreateScope())
     scope.ServiceProvider.GetRequiredService<IdentityDb>().Database.Migrate();

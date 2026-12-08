@@ -192,7 +192,7 @@ This is fine for one household and a few friends. The cost is that when the PC i
 3. Public hostnames: `app.<domain>` → `http://mcarer-prod-web:80`, `dev.<domain>` → `http://mcarer-dev-web:80`.
 4. The edge stack and both `web` containers share an external Docker network `mcarer-edge`.
 5. Nothing is port-forwarded on the router. The tunnel connects outward.
-6. Add the DNS records Resend asks for, so password-reset emails come from `no-reply@<domain>`.
+6. Add the DNS records Resend asks for, so password-reset emails come from `noreply@<domain>`.
 
 ## Secrets
 

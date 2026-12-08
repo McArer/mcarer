@@ -51,7 +51,7 @@ public static class AuthEndpoints
         return await SignIn(http, user, tokens, refresh, time, config);
     }
 
-    static string CookiePath(IConfiguration config) => config.GetValue("Auth:CookiePath", "/api/identity/auth")!;
+    internal static string CookiePath(IConfiguration config) => config.GetValue("Auth:CookiePath", "/api/identity/auth")!;
 
     static async Task<IResult> Refresh(HttpContext http, UserManager<User> users, AccessTokenIssuer tokens,
         RefreshTokenStore refresh, TimeProvider time, IConfiguration config)
@@ -83,7 +83,7 @@ public static class AuthEndpoints
     static IResult WrongCredentials() =>
         Results.Problem(statusCode: StatusCodes.Status401Unauthorized, title: "Wrong email or password");
 
-    static async Task<IResult> SignIn(HttpContext http, User user, AccessTokenIssuer tokens, RefreshTokenStore refresh, TimeProvider time, IConfiguration config)
+    internal static async Task<IResult> SignIn(HttpContext http, User user, AccessTokenIssuer tokens, RefreshTokenStore refresh, TimeProvider time, IConfiguration config)
     {
         var raw = await refresh.IssueAsync(user.Id);
         RefreshCookie.Set(http.Response, raw, CookiePath(config),

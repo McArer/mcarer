@@ -22,7 +22,7 @@ public class ResetPasswordRequestValidator : AbstractValidator<ResetPasswordRequ
     {
         RuleFor(x => x.Email).NotEmpty();
         RuleFor(x => x.Token).NotEmpty();
-        RuleFor(x => x.NewPassword).NotEmpty().MinimumLength(8).MaximumLength(128);
+        RuleFor(x => x.NewPassword).ValidPassword();
     }
 }
 

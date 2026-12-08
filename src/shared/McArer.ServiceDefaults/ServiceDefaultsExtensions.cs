@@ -32,8 +32,8 @@ public static class ServiceDefaultsExtensions
         builder.Services.AddSingleton(TimeProvider.System);
         builder.Services.AddOpenApi();
         Auth.AddJwtAuth(builder.Services);
-        if (Assembly.GetEntryAssembly() is { } entry)
-            builder.Services.AddValidatorsFromAssembly(entry);
+        // ApplicationName is the service's assembly, also under WebApplicationFactory where the entry assembly is the test host.
+        builder.Services.AddValidatorsFromAssembly(Assembly.Load(builder.Environment.ApplicationName));
         return builder;
     }
 

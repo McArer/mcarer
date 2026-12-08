@@ -11,6 +11,8 @@ services:
 
   identity:
     build: { <<: *build, args: { SERVICE: Identity } }
+    environment:
+      Email__Provider: Log
     volumes:
       - ./local/keys:/keys:ro
       - ./local/logs:/app/logs

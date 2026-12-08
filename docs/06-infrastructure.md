@@ -82,6 +82,13 @@ Health checks on every service (`/health/ready`). `restart: unless-stopped` on e
 ### Caddyfile
 
 ```caddyfile
+{
+    servers {
+        trusted_proxies static private_ranges
+        client_ip_headers CF-Connecting-IP
+    }
+}
+
 :80 {
     @receipts path /api/receipts/*
     @other not path /api/receipts/*
@@ -101,16 +108,24 @@ Health checks on every service (`/health/ready`). `restart: unless-stopped` on e
         respond @internal 404
 
         handle_path /api/identity/* {
-            reverse_proxy identity:8080
+            reverse_proxy identity:8080 {
+                header_up X-Forwarded-For {client_ip}
+            }
         }
         handle_path /api/inventory/* {
-            reverse_proxy inventory:8080
+            reverse_proxy inventory:8080 {
+                header_up X-Forwarded-For {client_ip}
+            }
         }
         handle_path /api/receipts/* {
-            reverse_proxy receipts:8080
+            reverse_proxy receipts:8080 {
+                header_up X-Forwarded-For {client_ip}
+            }
         }
         handle_path /api/notifications/* {
-            reverse_proxy notifications:8080
+            reverse_proxy notifications:8080 {
+                header_up X-Forwarded-For {client_ip}
+            }
         }
         handle /api/* {
             respond 404
@@ -177,7 +192,7 @@ This is fine for one household and a few friends. The cost is that when the PC i
 3. Public hostnames: `app.<domain>` → `http://mcarer-prod-web:80`, `dev.<domain>` → `http://mcarer-dev-web:80`.
 4. The edge stack and both `web` containers share an external Docker network `mcarer-edge`.
 5. Nothing is port-forwarded on the router. The tunnel connects outward.
-6. Add the DNS records Resend asks for, so password-reset emails come from `no-reply@<domain>`.
+6. Add the DNS records Resend asks for, so password-reset emails come from `noreply@<domain>`.
 
 ## Secrets
 
@@ -190,6 +205,7 @@ Each environment's `C:\mcarer\<env>\.env` (never in git; `deploy/env/example.env
 | `INTERNAL_API_KEY` | all services | `openssl rand -base64 32` |
 | `ANTHROPIC_API_KEY` | receipts | Anthropic Console (separate key per environment, with a spend limit) |
 | `RESEND_API_KEY` | identity | Resend dashboard |
+| `EMAIL_FROM` | identity | `McArer <noreply@<domain>>`, on the domain verified in Resend |
 | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` | notifications | `npx web-push generate-vapid-keys`. Subject `mailto:<author email>` |
 | `APP_BASE_URL` | identity (reset links), inventory (invite links) | `https://app.<domain>` |
 | `IMAGE_TAG` | compose | `develop` / `main` |

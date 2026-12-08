@@ -2,8 +2,8 @@ import { useAuth, type AuthResponse } from '../../stores/auth';
 
 const REFRESH_URL = '/api/identity/auth/refresh';
 
-const RACE_RETRIES = 3;
-const RACE_DELAY_MS = 200;
+// ~3.75 s in total, well inside the server's 30 s RefreshRace window.
+const RACE_DELAYS_MS = [250, 500, 1000, 2000];
 
 type Attempt = { ok: true; body: AuthResponse } | { ok: false; race: boolean };
 
@@ -18,8 +18,9 @@ async function refresh(): Promise<boolean> {
   try {
     let result = await attempt();
     // Another tab rotated the same cookie a moment ago. Its Set-Cookie may not have landed yet, so wait and retry a few times.
-    for (let i = 0; i < RACE_RETRIES && !result.ok && result.race; i++) {
-      await new Promise((r) => setTimeout(r, RACE_DELAY_MS));
+    for (const delay of RACE_DELAYS_MS) {
+      if (result.ok || !result.race) break;
+      await new Promise((r) => setTimeout(r, delay));
       result = await attempt();
     }
     if (result.ok) {

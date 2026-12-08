@@ -9,6 +9,7 @@
     "comingSoon": "בקרוב"
   },
   "auth": {
+    "loading": "טוען",
     "email": "אימייל",
     "password": "סיסמה",
     "newPassword": "סיסמה חדשה",

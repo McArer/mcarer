@@ -9,6 +9,7 @@
     "comingSoon": "Coming soon"
   },
   "auth": {
+    "loading": "Loading",
     "email": "Email",
     "password": "Password",
     "newPassword": "New password",

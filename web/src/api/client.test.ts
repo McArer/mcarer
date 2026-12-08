@@ -52,29 +52,40 @@ describe('api client session', () => {
     expect(bodies).toEqual(['{"displayName":"B"}', '{"displayName":"B"}']);
   });
 
-  it('RefreshRace is retried then succeeds', async () => {
-    let calls = 0;
-    fetchMock.mockImplementation(async () => (++calls === 1 ? problem(401, 'RefreshRace') : json(session('new'))));
+  describe('RefreshRace', () => {
+    beforeEach(() => vi.useFakeTimers());
+    afterEach(() => vi.useRealTimers());
 
-    expect(await refreshSession()).toBe(true);
-    expect(calls).toBe(2);
-    expect(useAuth.getState().accessToken).toBe('new');
-  });
+    it('is retried then succeeds', async () => {
+      let calls = 0;
+      fetchMock.mockImplementation(async () => (++calls === 1 ? problem(401, 'RefreshRace') : json(session('new'))));
 
-  it('RefreshRace survives two racing retries', async () => {
-    let calls = 0;
-    fetchMock.mockImplementation(async () => (++calls <= 2 ? problem(401, 'RefreshRace') : json(session('new'))));
+      const p = refreshSession();
+      await vi.advanceTimersByTimeAsync(250);
+      expect(await p).toBe(true);
+      expect(calls).toBe(2);
+      expect(useAuth.getState().accessToken).toBe('new');
+    });
 
-    expect(await refreshSession()).toBe(true);
-    expect(calls).toBe(3);
-  });
+    it('survives a slow winner (succeeds on the 4th retry, about 3.75 s in)', async () => {
+      let calls = 0;
+      fetchMock.mockImplementation(async () => (++calls <= 4 ? problem(401, 'RefreshRace') : json(session('new'))));
 
-  it('RefreshRace that never resolves fails and clears the session', async () => {
-    fetchMock.mockImplementation(async () => problem(401, 'RefreshRace'));
+      const p = refreshSession();
+      await vi.advanceTimersByTimeAsync(250 + 500 + 1000 + 2000);
+      expect(await p).toBe(true);
+      expect(calls).toBe(5);
+    });
 
-    expect(await refreshSession()).toBe(false);
-    expect(fetchMock).toHaveBeenCalledTimes(4);
-    expect(useAuth.getState().accessToken).toBeNull();
+    it('that never resolves fails after 4 retries and clears the session', async () => {
+      fetchMock.mockImplementation(async () => problem(401, 'RefreshRace'));
+
+      const p = refreshSession();
+      await vi.advanceTimersByTimeAsync(3750);
+      expect(await p).toBe(false);
+      expect(fetchMock).toHaveBeenCalledTimes(5);
+      expect(useAuth.getState().accessToken).toBeNull();
+    });
   });
 
   it('a later refresh can start after the previous one settled', async () => {

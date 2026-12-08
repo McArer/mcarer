@@ -28,6 +28,7 @@ public class DataTests(PostgresFixture postgres)
 
         tables.ShouldContain("users");
         tables.ShouldContain("refresh_tokens");
+        tables.ShouldContain("__ef_migrations_history");
     }
 
     [Fact]

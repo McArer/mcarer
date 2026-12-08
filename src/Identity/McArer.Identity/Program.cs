@@ -5,7 +5,8 @@ using Microsoft.EntityFrameworkCore;
 var builder = WebApplication.CreateBuilder(args);
 builder.AddServiceDefaults("identity");
 builder.Services.AddDbContext<IdentityDb>(o => o
-    .UseNpgsql(builder.Configuration.GetConnectionString("Default"))
+    .UseNpgsql(builder.Configuration.GetConnectionString("Default"),
+        n => n.MigrationsHistoryTable("__ef_migrations_history", "identity"))
     .UseSnakeCaseNamingConvention());
 builder.Services.AddHealthChecks().AddDbContextCheck<IdentityDb>("db", tags: ["ready"]);
 
